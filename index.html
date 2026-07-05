@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pop Quiz — Chalkboard Challenge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Georgia&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board: #1e3d34;
+    --board-2: #16302a;
+    --chalk: #f2ede1;
+    --chalk-dim: #b9c9c2;
+    --paper: #faf7ee;
+    --paper-line: #d8d2bf;
+    --ink: #22281f;
+    --correct: #2f7d4f;
+    --correct-bg: #e2f3e6;
+    --wrong: #b23a2c;
+    --wrong-bg: #fbe6e1;
+    --chalk-yellow: #e8c85a;
+    --focus: #8fd6c4;
+  }
+  *{ box-sizing: border-box; }
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse at top, var(--board-2), var(--board));
+    font-family: Georgia, 'Times New Roman', serif;
+    color: var(--chalk);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding: 2rem 1rem 3rem;
+  }
+
+  header.top{
+    text-align:center;
+    margin-bottom: 1.6rem;
+  }
+  header.top .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:.7rem;
+    letter-spacing:.3em;
+    text-transform:uppercase;
+    color: var(--chalk-dim);
+    margin-bottom:.5rem;
+  }
+  header.top h1{
+    font-family:'Kalam', cursive;
+    font-weight:700;
+    font-size: clamp(1.9rem, 5vw, 2.7rem);
+    margin:0;
+    color: var(--chalk);
+    text-shadow: 0 0 14px rgba(242,237,225,.15);
+  }
+  header.top .sub{
+    font-family:'Kalam', cursive;
+    font-size:1rem;
+    color: var(--chalk-dim);
+    margin-top:.4rem;
+  }
+
+  .stage{
+    width:100%;
+    max-width: 640px;
+  }
+
+  .progress-row{
+    display:flex;
+    align-items:center;
+    gap:.8rem;
+    margin-bottom: 1rem;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:.75rem;
+    color: var(--chalk-dim);
+  }
+  .progress-track{
+    flex:1;
+    height:6px;
+    background: rgba(242,237,225,.15);
+    border-radius:4px;
+    overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;
+    background: var(--chalk-yellow);
+    border-radius:4px;
+    transition: width .3s ease;
+  }
+  .score-chip{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:.72rem;
+    background: rgba(242,237,225,.1);
+    border:1px solid rgba(242,237,225,.25);
+    padding:.25rem .6rem;
+    border-radius: 3px;
+    white-space:nowrap;
+  }
+
+  .quiz-card{
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 4px;
+    padding: 2rem 1.8rem 1.6rem;
+    box-shadow: 0 18px 40px rgba(0,0,0,.4);
+    position:relative;
+  }
+  .quiz-card::before{
+    content:"Q";
+    position:absolute; top:-.7rem; left:1.6rem;
+    background: var(--chalk-yellow);
+    color:#3a2f0d;
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+    font-size:.7rem;
+    padding:.25rem .6rem;
+    border-radius:2px;
+    letter-spacing:.1em;
+  }
+  .q-number{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:.7rem;
+    letter-spacing:.1em;
+    color:#8a8570;
+    text-transform:uppercase;
+    margin-bottom:.5rem;
+  }
+  .q-text{
+    font-size:1.28rem;
+    line-height:1.5;
+    margin: 0 0 1.4rem;
+    font-weight:400;
+  }
+
+  .options{
+    display:flex;
+    flex-direction:column;
+    gap:.65rem;
+  }
+  .option{
+    display:flex;
+    align-items:center;
+    gap:.75rem;
+    text-align:left;
+    background:#fff;
+    border: 2px solid var(--paper-line);
+    border-radius:3px;
+    padding:.8rem 1rem;
+    font-family: Georgia, serif;
+    font-size:1rem;
+    color: var(--ink);
+    cursor:pointer;
+    transition: border-color .12s ease, background .12s ease;
+  }
+  .option:hover:not(:disabled){
+    border-color:#a99f7d;
+    background:#fffdf5;
+  }
+  .option:focus-visible{
+    outline:3px solid var(--focus);
+    outline-offset:2px;
+  }
+  .option .bubble{
+    width:22px; height:22px; border-radius:50%;
+    border:2px solid #a39c84;
+    flex:0 0 auto;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:.7rem;
+    color:#8a8570;
+  }
+  .option:disabled{ cursor:default; }
+  .option.correct{
+    background: var(--correct-bg);
+    border-color: var(--correct);
+    color:#1c4a30;
+  }
+  .option.correct .bubble{ border-color: var(--correct); background: var(--correct); color:#fff; }
+  .option.wrong{
+    background: var(--wrong-bg);
+    border-color: var(--wrong);
+    color:#6b2318;
+  }
+  .option.wrong .bubble{ border-color: var(--wrong); background: var(--wrong); color:#fff; }
+  .option.dim{ opacity:.55; }
+
+  .feedback{
+    margin-top: 1.1rem;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:.85rem;
+    padding:.7rem .9rem;
+    border-radius:3px;
+    display:none;
+  }
+  .feedback.show{ display:block; }
+  .feedback.correct{ background: var(--correct-bg); color:#1c4a30; }
+  .feedback.wrong{ background: var(--wrong-bg); color:#6b2318; }
+
+  .card-foot{
+    display:flex;
+    justify-content:flex-end;
+    margin-top:1.4rem;
+  }
+  .btn{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:.8rem;
+    letter-spacing:.03em;
+    border:none;
+    border-radius:3px;
+    padding:.65rem 1.3rem;
+    cursor:pointer;
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .btn:hover{ background:#3a4436; }
+  .btn:disabled{ opacity:.35; cursor:not-allowed; }
+  .btn:focus-visible{ outline:3px solid var(--focus); outline-offset:2px; }
+  .btn.secondary{
+    background:transparent;
+    color: var(--ink);
+    border:2px solid var(--ink);
+  }
+  .btn.secondary:hover{ background: rgba(34,40,31,.06); }
+
+  /* ---- Results ---- */
+  .results-card{
+    background: var(--paper);
+    color: var(--ink);
+    border-radius:4px;
+    padding: 2.2rem 1.9rem 1.9rem;
+    box-shadow: 0 18px 40px rgba(0,0,0,.4);
+    position:relative;
+    text-align:center;
+  }
+  .stamp{
+    display:inline-block;
+    border: 4px solid var(--correct);
+    color: var(--correct);
+    font-family:'Kalam', cursive;
+    font-weight:700;
+    font-size:1.5rem;
+    padding:.5rem 1.4rem;
+    border-radius: 8px;
+    transform: rotate(-6deg);
+    margin-bottom:1.1rem;
+    letter-spacing:.05em;
+  }
+  .stamp.low{ border-color: var(--wrong); color: var(--wrong); }
+  .stamp.mid{ border-color: var(--chalk-yellow); color:#8a6d13; }
+  .score-line{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:1.05rem;
+    margin-bottom:1.6rem;
+    color:#4a4636;
+  }
+  .score-line strong{ color: var(--ink); font-size:1.4rem; }
+
+  .summary-list{
+    text-align:left;
+    display:flex;
+    flex-direction:column;
+    gap:.7rem;
+    margin-bottom:1.6rem;
+  }
+  .summary-item{
+    border:1px solid var(--paper-line);
+    border-radius:3px;
+    padding:.75rem .9rem;
+    font-size:.92rem;
+    line-height:1.5;
+  }
+  .summary-item .q{
+    font-weight:600;
+    margin-bottom:.3rem;
+  }
+  .summary-item .a-line{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:.78rem;
+  }
+  .summary-item.correct{ border-left: 4px solid var(--correct); }
+  .summary-item.wrong{ border-left: 4px solid var(--wrong); }
+  .tag-correct{ color: var(--correct); }
+  .tag-wrong{ color: var(--wrong); }
+
+  @media (prefers-reduced-motion: reduce){
+    .progress-fill{ transition:none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="eyebrow">Chalkboard Challenge</div>
+  <h1>🎯 Pop Quiz</h1>
+  <div class="sub">One question at a time. No peeking ahead.</div>
+</header>
+
+<div class="stage">
+  <div class="progress-row">
+    <span id="progressLabel">Question 1 of 8</span>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <span class="score-chip" id="scoreChip">Score: 0</span>
+  </div>
+
+  <div id="quizArea"></div>
+  <div id="resultsArea" style="display:none;"></div>
+</div>
+
+<script>
+(function(){
+  const QUESTIONS = [
+    {
+      q: "Which planet is known as the Red Planet?",
+      options: ["Venus", "Mars", "Jupiter", "Saturn"],
+      correct: 1
+    },
+    {
+      q: "What is the capital city of Japan?",
+      options: ["Seoul", "Beijing", "Tokyo", "Bangkok"],
+      correct: 2
+    },
+    {
+      q: "Who wrote the play 'Romeo and Juliet'?",
+      options: ["Charles Dickens", "William Shakespeare", "Mark Twain", "Jane Austen"],
+      correct: 1
+    },
+    {
+      q: "What is the chemical symbol for gold?",
+      options: ["Gd", "Go", "Au", "Ag"],
+      correct: 2
+    },
+    {
+      q: "Which ocean is the largest by surface area?",
+      options: ["Atlantic Ocean", "Indian Ocean", "Arctic Ocean", "Pacific Ocean"],
+      correct: 3
+    },
+    {
+      q: "In computing, what does 'CPU' stand for?",
+      options: ["Central Process Utility", "Central Processing Unit", "Computer Personal Unit", "Core Processing Unifier"],
+      correct: 1
+    },
+    {
+      q: "Which country hosted the 2016 Summer Olympics?",
+      options: ["China", "United Kingdom", "Brazil", "Russia"],
+      correct: 2
+    },
+    {
+      q: "What is the smallest prime number?",
+      options: ["0", "1", "2", "3"],
+      correct: 2
+    }
+  ];
+
+  let current = 0;
+  let score = 0;
+  let answered = false;
+  const userAnswers = new Array(QUESTIONS.length).fill(null);
+
+  const quizArea = document.getElementById('quizArea');
+  const resultsArea = document.getElementById('resultsArea');
+  const progressLabel = document.getElementById('progressLabel');
+  const progressFill = document.getElementById('progressFill');
+  const scoreChip = document.getElementById('scoreChip');
+
+  function updateProgress(){
+    progressLabel.textContent = `Question ${current + 1} of ${QUESTIONS.length}`;
+    progressFill.style.width = `${(current / QUESTIONS.length) * 100}%`;
+    scoreChip.textContent = `Score: ${score}`;
+  }
+
+  function letter(i){ return String.fromCharCode(65 + i); }
+
+  function renderQuestion(){
+    answered = false;
+    const item = QUESTIONS[current];
+    updateProgress();
+
+    const optionsHtml = item.options.map((opt, i) => `
+      <button class="option" data-index="${i}" type="button">
+        <span class="bubble">${letter(i)}</span>
+        <span>${opt}</span>
+      </button>
+    `).join('');
+
+    quizArea.innerHTML = `
+      <div class="quiz-card">
+        <div class="q-number">Question ${current + 1}</div>
+        <p class="q-text">${item.q}</p>
+        <div class="options">${optionsHtml}</div>
+        <div class="feedback" id="feedback"></div>
+        <div class="card-foot">
+          <button class="btn" id="nextBtn" disabled type="button">
+            ${current === QUESTIONS.length - 1 ? 'See results →' : 'Next question →'}
+          </button>
+        </div>
+      </div>
+    `;
+
+    quizArea.querySelectorAll('.option').forEach(btn => {
+      btn.addEventListener('click', () => selectAnswer(parseInt(btn.dataset.index, 10)));
+    });
+    document.getElementById('nextBtn').addEventListener('click', nextQuestion);
+  }
+
+  function selectAnswer(index){
+    if(answered) return;
+    answered = true;
+    const item = QUESTIONS[current];
+    userAnswers[current] = index;
+    const isCorrect = index === item.correct;
+    if(isCorrect) score++;
+
+    const buttons = quizArea.querySelectorAll('.option');
+    buttons.forEach((btn, i) => {
+      btn.disabled = true;
+      if(i === item.correct){
+        btn.classList.add('correct');
+      } else if(i === index){
+        btn.classList.add('wrong');
+      } else {
+        btn.classList.add('dim');
+      }
+    });
+
+    const feedback = document.getElementById('feedback');
+    feedback.classList.add('show', isCorrect ? 'correct' : 'wrong');
+    feedback.textContent = isCorrect
+      ? '✓ Correct!'
+      : `✗ Not quite — the right answer was "${item.options[item.correct]}".`;
+
+    document.getElementById('nextBtn').disabled = false;
+    scoreChip.textContent = `Score: ${score}`;
+  }
+
+  function nextQuestion(){
+    if(current < QUESTIONS.length - 1){
+      current++;
+      renderQuestion();
+    } else {
+      showResults();
+    }
+  }
+
+  function showResults(){
+    quizArea.style.display = 'none';
+    resultsArea.style.display = 'block';
+    progressFill.style.width = '100%';
+    progressLabel.textContent = 'Quiz complete';
+
+    const pct = Math.round((score / QUESTIONS.length) * 100);
+    let stampText = 'GREAT WORK';
+    let stampClass = '';
+    if(pct < 50){ stampText = 'KEEP PRACTICING'; stampClass = 'low'; }
+    else if(pct < 80){ stampText = 'GOOD EFFORT'; stampClass = 'mid'; }
+
+    const summaryHtml = QUESTIONS.map((item, i) => {
+      const userIdx = userAnswers[i];
+      const isCorrect = userIdx === item.correct;
+      const userText = userIdx === null ? 'No answer' : item.options[userIdx];
+      return `
+        <div class="summary-item ${isCorrect ? 'correct' : 'wrong'}">
+          <div class="q">${i + 1}. ${item.q}</div>
+          <div class="a-line">
+            Your answer: ${userText} —
+            <span class="${isCorrect ? 'tag-correct' : 'tag-wrong'}">${isCorrect ? 'Correct' : 'Incorrect'}</span>
+            ${isCorrect ? '' : `&nbsp;· Correct answer: ${item.options[item.correct]}`}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    resultsArea.innerHTML = `
+      <div class="results-card">
+        <div class="stamp ${stampClass}">${stampText}</div>
+        <div class="score-line">You scored <strong>${score} / ${QUESTIONS.length}</strong> (${pct}%)</div>
+        <div class="summary-list">${summaryHtml}</div>
+        <button class="btn secondary" id="restartBtn" type="button">↺ Take the quiz again</button>
+      </div>
+    `;
+    document.getElementById('restartBtn').addEventListener('click', restart);
+  }
+
+  function restart(){
+    current = 0;
+    score = 0;
+    answered = false;
+    userAnswers.fill(null);
+    quizArea.style.display = 'block';
+    resultsArea.style.display = 'none';
+    renderQuestion();
+  }
+
+  renderQuestion();
+})();
+</script>
+</body>
+</html>
